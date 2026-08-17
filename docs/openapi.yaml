@@ -1,0 +1,217 @@
+openapi: 3.0.3
+info:
+  title: Origins Collection Storefront API
+  version: 1.0.0
+  description: >
+    Backend API for the Origins storefront. Supabase is used purely as managed
+    Postgres — all business logic, auth, and authorization are enforced here.
+    This contract is designed to be consumed identically by the Next.js web
+    app and the Expo mobile app.
+servers:
+  - url: http://localhost:4000/api
+    description: Local development
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ApiEnvelope:
+      type: object
+      properties:
+        data: {}
+        error:
+          type: object
+          nullable: true
+          properties:
+            message: { type: string }
+            code: { type: string }
+        meta:
+          type: object
+          nullable: true
+paths:
+  /auth/register:
+    post:
+      summary: Register a new customer account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+                fullName: { type: string }
+      responses:
+        '201': { description: Account created }
+        '409': { description: Email already registered }
+  /auth/login:
+    post:
+      summary: Log in with email + password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200': { description: Access token + user profile }
+        '401': { description: Invalid credentials }
+  /auth/refresh:
+    post:
+      summary: Rotate the refresh token cookie for a new access token
+      responses:
+        '200': { description: New access token issued }
+        '401': { description: Refresh token missing/invalid/expired }
+  /auth/logout:
+    post:
+      summary: Revoke the current refresh token
+      responses:
+        '200': { description: Logged out }
+  /users/me:
+    get:
+      summary: Get the authenticated user's profile
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Profile }
+  /collections:
+    get:
+      summary: List active storefront collections
+      responses:
+        '200': { description: Collections }
+  /collections/{slug}/products:
+    get:
+      summary: List products within a collection, with filters/sort/pagination
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: perPage, in: query, schema: { type: integer } }
+        - { name: sort, in: query, schema: { type: string, enum: [featured, price_asc, price_desc, az, za] } }
+        - { name: color, in: query, schema: { type: string }, description: comma-separated }
+        - { name: size, in: query, schema: { type: string }, description: comma-separated }
+        - { name: hideSoldOut, in: query, schema: { type: string, enum: ['true', 'false'] } }
+      responses:
+        '200': { description: Paginated product list with facets in `meta` }
+  /products/{slug}:
+    get:
+      summary: Get full product detail (variants, pricing, stock)
+      responses:
+        '200': { description: Product detail }
+        '404': { description: Not found }
+  /search:
+    get:
+      summary: Full-text product search
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Search results }
+  /cart:
+    get:
+      summary: Get the current cart (guest cookie or authenticated user)
+      responses:
+        '200': { description: Cart }
+  /cart/items:
+    post:
+      summary: Add an item to the cart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [variantId]
+              properties:
+                variantId: { type: string, format: uuid }
+                quantity: { type: integer, default: 1 }
+      responses:
+        '201': { description: Updated cart }
+        '422': { description: Insufficient stock }
+  /checkout/intent:
+    post:
+      summary: Create a Stripe PaymentIntent for the current cart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shippingMethod]
+              properties:
+                shippingMethod: { type: string, enum: [standard, express] }
+                savedAddressId: { type: string, format: uuid }
+                guestAddress: { type: object }
+                guestEmail: { type: string, format: email }
+      responses:
+        '201': { description: Stripe client secret + server-computed totals }
+  /checkout/webhook:
+    post:
+      summary: Stripe webhook (payment_intent.succeeded / payment_intent.payment_failed)
+      responses:
+        '200': { description: Acknowledged }
+  /orders:
+    get:
+      summary: List the authenticated user's orders
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Orders }
+  /orders/{id}:
+    get:
+      summary: Get a single order belonging to the authenticated user
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Order detail }
+        '404': { description: Not found }
+  /wishlist:
+    get:
+      summary: List the authenticated user's wishlist
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Wishlist items }
+  /loyalty/summary:
+    get:
+      summary: Get the authenticated user's loyalty points + tier
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Loyalty summary }
+  /admin/dashboard:
+    get:
+      summary: Admin dashboard metrics (admin/super_admin only)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Metrics }
+        '403': { description: Forbidden — non-admin role }
+  /admin/products:
+    get:
+      summary: Admin product listing
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Products }
+    post:
+      summary: Create a product
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Created }
+  /admin/orders/{id}/status:
+    patch:
+      summary: Transition an order's status (validated lifecycle)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [pending, processing, shipped, delivered, cancelled, refunded] }
+                note: { type: string }
+      responses:
+        '200': { description: Updated order }
+        '400': { description: Invalid status transition }
