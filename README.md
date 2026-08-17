@@ -1,242 +1,85 @@
-# Origin backend
-
-
 # Origins Collection — Backend API
 
-Production-ready **Node.js + TypeScript REST API** powering the Origins premium fashion e-commerce storefront.
+Production-ready Node.js and TypeScript REST API for the Origins premium fashion e-commerce storefront.
 
-The backend is responsible for authentication, catalog management, cart and wishlist functionality, checkout, orders, loyalty points, admin operations, and secure communication with Supabase and Stripe.
+The backend handles authentication, products, collections, categories, cart, wishlist, checkout, orders, loyalty points, and admin operations.
 
-> **Architecture:** The Next.js frontend never communicates with Supabase directly. All application logic and database access go through this backend API.
+The Next.js frontend communicates with this API. The frontend does not access Supabase directly.
 
----
+## Tech Stack
 
-## ✨ Features
+* Node.js
+* TypeScript
+* Express
+* Supabase PostgreSQL
+* Stripe
+* JWT Authentication
+* Zod
+* Pino
+* Vitest
+* Docker
 
-* 🔐 Email/password authentication
-* 🎟️ JWT access tokens with rotating refresh tokens
-* 👤 Customer profiles and address management
-* 🛍️ Product catalog and collections
-* 🏷️ Categories, variants, sizes, colors and inventory
-* 🔎 Product search and filtering
-* 🛒 Guest and authenticated shopping carts
-* ❤️ Wishlist functionality
-* 💳 Stripe PaymentIntent checkout
-* 📦 Order creation and order history
-* 🎁 Loyalty points and customer tiers
-* 👑 Admin dashboard APIs
-* 🛡️ Role-based access control
-* 🚦 Rate limiting
-* ✅ Zod request validation
-* 🔒 Helmet security headers
-* 🌐 CORS allow-list
-* 📝 Structured Pino logging
-* 🗄️ Supabase PostgreSQL database
-* ⚡ Atomic checkout and inventory handling
-* 📚 OpenAPI / Swagger API documentation
+## Features
 
----
+* Email and password authentication
+* JWT access and refresh tokens
+* Customer profiles and addresses
+* Product catalog
+* Collections and categories
+* Product variants and inventory
+* Product search and filtering
+* Guest shopping cart
+* Authenticated shopping cart
+* Wishlist
+* Stripe checkout
+* Order management
+* Loyalty points
+* Admin dashboard APIs
+* Role-based access control
+* Request validation
+* Rate limiting
+* Security headers
+* Structured logging
+* OpenAPI / Swagger documentation
 
-## 🏗️ Architecture
-
-```text
-                         ┌──────────────────────┐
-                         │   Next.js Frontend   │
-                         │   Origins Storefront │
-                         └──────────┬───────────┘
-                                    │
-                              HTTPS / REST
-                                    │
-                                    ▼
-                         ┌──────────────────────┐
-                         │   Origins Backend    │
-                         │ Node.js + TypeScript │
-                         │       Express        │
-                         └──────────┬───────────┘
-                                    │
-                  ┌─────────────────┼─────────────────┐
-                  │                 │                 │
-                  ▼                 ▼                 ▼
-           ┌────────────┐    ┌────────────┐    ┌────────────┐
-           │  Supabase  │    │   Stripe   │    │   Auth /   │
-           │ PostgreSQL │    │  Payments  │    │   JWT      │
-           └────────────┘    └────────────┘    └────────────┘
-```
-
-### Important
-
-The frontend **does not access Supabase directly**.
+## Project Structure
 
 ```text
-Next.js
-   ↓
-Origins Backend API
-   ↓
-Supabase PostgreSQL
-```
-
-This keeps database credentials, business rules, authorization and sensitive operations on the server.
-
----
-
-## 📁 Project Structure
-
-```text
-origins-backend/
-│
-├── src/
-│   ├── config/
-│   │   ├── env validation
-│   │   └── logger
-│   │
-│   ├── supabase/
-│   │   └── backend-only Supabase client
-│   │
-│   ├── common/
-│   │   ├── errors/
-│   │   ├── middleware/
-│   │   └── utils/
-│   │
-│   ├── modules/
-│   │   ├── auth/
-│   │   ├── users/
-│   │   ├── catalog/
-│   │   ├── cart/
-│   │   ├── checkout/
-│   │   ├── orders/
-│   │   ├── wishlist/
-│   │   ├── loyalty/
-│   │   └── admin/
-│   │
-│   ├── routes/
-│   ├── app.ts
-│   └── server.ts
-│
+src/
+├── config/
 ├── supabase/
-│   ├── migrations/
-│   │   ├── 0001_init_schema.sql
-│   │   ├── 0002_checkout_function.sql
-│   │   ├── 0003_password_reset_tokens.sql
-│   │   └── 0004_checkout_sessions.sql
-│   │
-│   └── seed.sql
-│
-├── scripts/
-│   └── createAdmin.ts
-│
-├── docs/
-│   └── openapi.yaml
-│
-├── Dockerfile
-├── docker-compose.yml
-├── package.json
-├── tsconfig.json
-├── .env.example
-└── README.md
+├── common/
+│   ├── errors/
+│   ├── middleware/
+│   └── utils/
+├── modules/
+│   ├── auth/
+│   ├── users/
+│   ├── catalog/
+│   ├── cart/
+│   ├── checkout/
+│   ├── orders/
+│   ├── wishlist/
+│   ├── loyalty/
+│   └── admin/
+├── routes/
+├── app.ts
+└── server.ts
+
+supabase/
+├── migrations/
+└── seed.sql
+
+scripts/
+└── createAdmin.ts
+
+docs/
+└── openapi.yaml
 ```
 
----
+## Database
 
-# 🔐 Authentication
-
-Origins uses a custom backend authentication system rather than relying on Supabase Auth.
-
-### Access Tokens
-
-Short-lived JWT access tokens are returned to the client and sent using:
-
-```http
-Authorization: Bearer <access_token>
-```
-
-Default lifetime:
-
-```text
-15 minutes
-```
-
-### Refresh Tokens
-
-Refresh tokens are:
-
-* Stored hashed in PostgreSQL
-* Rotated on every use
-* Stored in an `httpOnly` cookie
-* Protected with `Secure`
-* Protected with `SameSite=strict`
-* Revoked when reuse is detected
-
-Default lifetime:
-
-```text
-30 days
-```
-
-### Roles
-
-The backend supports:
-
-```text
-customer
-admin
-super_admin
-```
-
-Authorization is enforced server-side through role-based middleware.
-
-Frontend route protection is considered a UI convenience only — it is **not** the security boundary.
-
----
-
-# 🛒 Guest Cart
-
-Guests can add products to their cart without creating an account.
-
-A secure opaque cookie is used:
-
-```text
-origins_guest_token
-```
-
-The token maps to a persistent cart in PostgreSQL.
-
-When a guest registers or logs in, the guest cart can be merged into the authenticated user's cart.
-
----
-
-# 💳 Checkout & Stripe
-
-Stripe is used for payment processing.
-
-The backend creates PaymentIntents and processes Stripe webhook events.
-
-Checkout operations are designed to prevent inventory race conditions.
-
-### Atomic checkout
-
-Stock decrement, order creation, order items and loyalty points are handled through a PostgreSQL function:
-
-```text
-fn_complete_checkout
-```
-
-The function:
-
-* Locks relevant inventory rows
-* Re-validates stock
-* Prevents overselling
-* Creates the order atomically
-* Creates order items
-* Awards loyalty points
-* Handles duplicate Stripe webhook delivery safely
-
-The checkout operation is therefore safe against concurrent purchases of the last available inventory.
-
----
-
-# 🗄️ Database
-
-Supabase is used as the managed PostgreSQL database.
+Supabase is used as the PostgreSQL database.
 
 Database migrations are located in:
 
@@ -244,7 +87,7 @@ Database migrations are located in:
 supabase/migrations/
 ```
 
-Run them in order:
+Run the migrations in this order:
 
 ```text
 0001_init_schema.sql
@@ -253,42 +96,86 @@ Run them in order:
 0004_checkout_sessions.sql
 ```
 
-Optional development seed data:
+Optional development seed data is available in:
 
 ```text
 supabase/seed.sql
 ```
 
-> The backend uses the Supabase **service-role key** server-side. This key must never be exposed to the frontend.
+The backend uses the Supabase service-role key. This key must never be exposed to the frontend.
 
----
+## Authentication
 
-# 🚀 Getting Started
+Authentication is implemented in the backend.
 
-## 1. Clone the repository
+Access tokens are short-lived JWTs and are sent using:
+
+```text
+Authorization: Bearer <token>
+```
+
+Refresh tokens are stored securely and rotated when used.
+
+Supported roles:
+
+```text
+customer
+admin
+super_admin
+```
+
+Admin routes are protected with server-side role-based authorization.
+
+## Guest Cart
+
+Guests can use the shopping cart without creating an account.
+
+A secure guest token is stored in an HTTP-only cookie.
+
+When a guest logs in or registers, the guest cart can be merged with the user's account cart.
+
+## Checkout
+
+Stripe is used for payment processing.
+
+Checkout inventory and order creation are handled atomically using a PostgreSQL function.
+
+The checkout process:
+
+1. Validates product inventory.
+2. Locks the required inventory rows.
+3. Creates the order.
+4. Creates order items.
+5. Updates inventory.
+6. Awards loyalty points.
+7. Handles duplicate Stripe webhook events safely.
+
+This helps prevent inventory from being oversold during concurrent purchases.
+
+## Getting Started
+
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/Ayesha1130/Origins-backend.git
 cd Origins-backend
 ```
 
-## 2. Install dependencies
+### 2. Install dependencies
 
 ```bash
 npm install
 ```
 
-## 3. Configure environment variables
+### 3. Create environment file
 
-Create a local `.env` file from the example:
+Copy `.env.example` to `.env`.
 
 ```bash
 cp .env.example .env
 ```
 
-Then configure your environment variables.
-
-### Required backend variables
+Configure the required values:
 
 ```env
 NODE_ENV=development
@@ -306,60 +193,31 @@ JWT_REFRESH_SECRET=
 JWT_ACCESS_EXPIRES_IN=15m
 JWT_REFRESH_EXPIRES_IN=30d
 
-REFRESH_COOKIE_NAME=origins_refresh_token
-GUEST_CART_COOKIE_NAME=origins_guest_token
-
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 
 CURRENCY=usd
-
-LOYALTY_POINTS_PER_CURRENCY_UNIT=1
-
-LOG_LEVEL=info
 ```
 
-### ⚠️ Never commit `.env`
-
-The following files should remain private:
-
-```text
-.env
-.env.local
-.env.production
-```
+Never commit `.env` or any file containing real secrets.
 
 Only `.env.example` should be committed to GitHub.
 
----
+## Create Admin User
 
-# 👑 Create Admin User
-
-After configuring the database:
+To create an administrator:
 
 ```bash
 npm run create-admin -- admin@yourdomain.com "StrongPassword!" "Admin User" super_admin
 ```
 
-Available roles:
-
-```text
-customer
-admin
-super_admin
-```
-
----
-
-# ▶️ Run the Backend
-
-Development mode:
+## Run Development Server
 
 ```bash
 npm run dev
 ```
 
-The backend runs on:
+The API will run at:
 
 ```text
 http://localhost:4000
@@ -377,56 +235,45 @@ Swagger documentation:
 http://localhost:4000/docs
 ```
 
-Swagger is available in non-production environments.
+## Frontend Integration
 
----
-
-# 🔗 Frontend Integration
-
-The Origins Next.js frontend communicates with this backend through:
+The Origins Next.js frontend uses:
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:4000
 ```
 
-The frontend should call:
+The frontend communicates with the backend through API endpoints such as:
 
 ```text
-http://localhost:4000/api/...
+GET  /api/products
+GET  /api/collections
+GET  /api/categories
+
+POST /api/auth/register
+POST /api/auth/login
+POST /api/auth/refresh
+POST /api/auth/logout
+
+GET  /api/cart
+POST /api/cart
+
+GET  /api/wishlist
+
+POST /api/checkout
+
+GET  /api/orders
 ```
 
-Example:
-
-```text
-GET    /api/products
-GET    /api/collections
-GET    /api/categories
-
-POST   /api/auth/register
-POST   /api/auth/login
-POST   /api/auth/refresh
-POST   /api/auth/logout
-
-GET    /api/cart
-POST   /api/cart
-
-GET    /api/wishlist
-
-POST   /api/checkout
-GET    /api/orders
-```
-
-The exact API contract is available in:
+The complete API contract is available in:
 
 ```text
 docs/openapi.yaml
 ```
 
----
+## API Response Format
 
-# 📡 API Response Format
-
-All endpoints follow a consistent response envelope:
+Successful responses use:
 
 ```json
 {
@@ -436,7 +283,7 @@ All endpoints follow a consistent response envelope:
 }
 ```
 
-For errors:
+Error responses use:
 
 ```json
 {
@@ -449,65 +296,43 @@ For errors:
 }
 ```
 
-Paginated responses can include:
+## Available Scripts
 
-```json
-{
-  "data": [],
-  "error": null,
-  "meta": {
-    "page": 1,
-    "perPage": 24,
-    "total": 132
-  }
-}
-```
+| Command                | Description              |
+| ---------------------- | ------------------------ |
+| `npm run dev`          | Start development server |
+| `npm run build`        | Build production server  |
+| `npm start`            | Start production server  |
+| `npm run lint`         | Run ESLint               |
+| `npm run lint:fix`     | Fix ESLint issues        |
+| `npm run typecheck`    | Run TypeScript checks    |
+| `npm test`             | Run tests                |
+| `npm run create-admin` | Create an admin user     |
 
----
+## Security
 
-# 🧪 Development Scripts
+The backend includes:
 
-| Command                | Description                        |
-| ---------------------- | ---------------------------------- |
-| `npm run dev`          | Start development server           |
-| `npm run build`        | Build production TypeScript output |
-| `npm start`            | Start compiled production server   |
-| `npm run lint`         | Run ESLint                         |
-| `npm run lint:fix`     | Automatically fix lint issues      |
-| `npm run typecheck`    | Run TypeScript type checking       |
-| `npm test`             | Run Vitest tests                   |
-| `npm run create-admin` | Create an admin user               |
+* Helmet security headers
+* CORS protection
+* Zod request validation
+* bcrypt password hashing
+* JWT authentication
+* Refresh-token rotation
+* HTTP-only cookies
+* Role-based authorization
+* Rate limiting
+* Stripe webhook verification
+* Atomic inventory updates
+* PostgreSQL Row Level Security
+* Structured logging
+* Request IDs
+* Centralized error handling
+* Secret redaction
 
----
+## Docker
 
-# 🛡️ Security
-
-The backend includes several production-oriented security measures:
-
-* [x] Helmet security headers
-* [x] CORS allow-list
-* [x] Request validation with Zod
-* [x] bcrypt password hashing
-* [x] JWT access tokens
-* [x] Rotating refresh tokens
-* [x] Refresh-token reuse detection
-* [x] HTTP-only authentication cookies
-* [x] Role-based authorization
-* [x] Rate limiting
-* [x] Stripe webhook signature verification
-* [x] Atomic inventory operations
-* [x] PostgreSQL Row Level Security
-* [x] Structured logging
-* [x] Request IDs
-* [x] Secret redaction in logs
-* [x] Centralized error handling
-* [x] No sensitive Supabase credentials exposed to clients
-
----
-
-# 🐳 Docker
-
-Build the production image:
+Build the Docker image:
 
 ```bash
 docker build -t origins-backend .
@@ -519,170 +344,49 @@ Run the container:
 docker run --env-file .env -p 4000:4000 origins-backend
 ```
 
-The project also includes:
+## Stripe Local Testing
 
-```text
-docker-compose.yml
-```
-
-for container-based development/deployment workflows.
-
----
-
-# 💰 Stripe Local Webhook Testing
-
-Install the Stripe CLI and run:
+For local Stripe webhook testing:
 
 ```bash
 stripe listen --forward-to localhost:4000/api/checkout/webhook
 ```
 
-Stripe will provide a webhook signing secret similar to:
-
-```text
-whsec_...
-```
-
-Add it to your local `.env`:
+Copy the generated webhook secret into:
 
 ```env
 STRIPE_WEBHOOK_SECRET=whsec_...
 ```
 
----
+## Production Deployment
 
-# 🚀 Production Deployment
-
-The backend can be deployed to Node.js-compatible hosting platforms such as:
+The backend can be deployed to any Node.js-compatible hosting platform, including:
 
 * Render
 * Railway
 * Fly.io
-* AWS ECS
+* AWS
 * Docker-based infrastructure
 
-Production deployment should configure:
+Production environment variables must be configured securely.
 
-```env
-NODE_ENV=production
-```
-
-and provide production values for:
-
-```text
-SUPABASE_URL
-SUPABASE_SERVICE_ROLE_KEY
-JWT_ACCESS_SECRET
-JWT_REFRESH_SECRET
-STRIPE_SECRET_KEY
-STRIPE_WEBHOOK_SECRET
-CORS_ALLOWED_ORIGINS
-```
-
-### CORS
-
-The production frontend origin must be added to:
+The production frontend domain must be added to:
 
 ```env
 CORS_ALLOWED_ORIGINS=https://your-frontend-domain.com
 ```
 
-Never use:
+## Origins Project
 
-```text
-*
-```
+Origins is structured as two separate applications:
 
-for production authentication flows.
+* `Origins Web` — Next.js frontend
+* `Origins Backend` — Node.js REST API
 
----
+The frontend handles the user interface and client experience.
 
-# 🔄 Frontend + Backend Architecture
+The backend handles authentication, business logic, database operations, payments, orders, inventory, and administration.
 
-The complete Origins project is separated into two applications:
+## License
 
-```text
-Origins
-│
-├── Origins Web
-│   └── Next.js + React + TypeScript
-│
-└── Origins Backend
-    └── Node.js + Express + TypeScript
-        │
-        ├── Supabase PostgreSQL
-        └── Stripe
-```
-
-### Responsibilities
-
-**Frontend**
-
-```text
-UI
-Pages
-Components
-Client state
-Product browsing
-Cart UI
-Checkout UI
-Account UI
-Admin UI
-```
-
-**Backend**
-
-```text
-Authentication
-Authorization
-Business logic
-Database access
-Inventory
-Cart persistence
-Orders
-Payments
-Wishlist
-Loyalty
-Admin operations
-```
-
-This separation allows the frontend and backend to evolve independently and also makes the API reusable for future clients such as mobile applications.
-
----
-
-# 📌 Project Status
-
-**Origins Collection Backend**
-
-Production-oriented e-commerce API supporting the Origins storefront MVP.
-
-### Core modules
-
-```text
-Authentication       ✅
-Users & Addresses    ✅
-Collections          ✅
-Categories           ✅
-Products             ✅
-Variants             ✅
-Search               ✅
-Cart                 ✅
-Wishlist             ✅
-Checkout             ✅
-Stripe Integration   ✅
-Orders               ✅
-Loyalty              ✅
-Admin                ✅
-RBAC                 ✅
-API Documentation    ✅
-Docker Support       ✅
-```
-
----
-
-## 📄 License
-
-This project is a portfolio / product development project for the Origins Collection storefront.
-
- 
- 
+This project is a portfolio and product development project for the Origins Collection storefront.
